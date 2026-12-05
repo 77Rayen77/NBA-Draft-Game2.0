@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>NBA 选秀对决</title>
+<!-- 纯离线小工具：全部代码与资源均为本地内置，运行时不发起任何外部请求 -->
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 首页 ================= -->
+  <section id="homeScreen" class="screen active">
+    <div class="hero">
+      <div class="ball-logo" aria-hidden="true"></div>
+      <h1>NBA 选秀对决</h1>
+      <p class="sub">单人挑战电脑 · 双人同屏对决 · 工资帽下拼阵容</p>
+    </div>
+
+    <section class="card rules">
+      <div class="rules-head">
+        <h2>玩法规则</h2>
+        <button class="rules-toggle" id="rulesToggle" type="button" aria-expanded="false" aria-controls="rulesBody">
+          <span id="rulesToggleText">展开</span><i class="rt-arrow" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p class="rules-brief" id="rulesBrief">凑 5 人比总战力 · 看「战力 +N」而不是总评 · 工资帽 $96</p>
+
+      <div class="rules-body" id="rulesBody">
+        <ol class="rules-core">
+          <li>双方各组建一支 <b>5 人</b>球队（现役 + 传奇 NBA 球星混编），选秀结束后比总战力，高者获胜。</li>
+          <li>卡片右上角是球员<b>总评</b>，但真正决定强弱的是 <b>战力 +N</b>——这名球员入队后你的总分<b>增加多少</b>（已含化学反应）。</li>
+          <li><b>工资帽 $96</b>：每人都有薪资（$8–$24，总评越高越贵），5 人合计<b>不得超过</b>上限。</li>
+        </ol>
+
+        <p class="rules-divider">进阶规则</p>
+
+        <ol class="rules-extra" start="4">
+          <li>选秀分多轮，每轮展示 <b>6 名候选</b>，<b>随机决定先手</b>，每人挑 1 人入队。</li>
+          <li>牌面不理想时可用 <b>「换一批候选」</b>：每人整局 2 次，不消耗选人机会。</li>
+          <li>先凑齐 5 人的一方自动退出，另一方继续单独选秀，直到双方满编。</li>
+          <li>结算 ＝ <em>个人总评合计 ＋ 化学反应</em>；卡片上的「化学 +N」就是其中化学反应贡献的部分。</li>
+          <li>化学反应来源：真实搭档、打法互补、同队渊源、<b>时代 / 球队套牌</b>（3 / 4 / 5 人同队有额外加成）、阵容均衡。</li>
+          <li>结算页会给出<b>球队称号</b>（银河战舰 / 铁桶阵 / 跑轰大队…）与<b>引援复盘</b>：按<b>性价比</b>（化学贡献 ÷ 薪资）评出<b>最超值</b>与<b>最水一签</b>。</li>
+        </ol>
+
+        <p class="note">※ 球员能力、标签与薪资均为趣味设定，并非官方数据。游戏完全离线运行，数据全部内置。</p>
+      </div>
+    </section>
+
+    <section class="card setup">
+      <div class="mode-pick" id="modePick">
+        <button class="mode-btn active" data-mode="ai" type="button">
+          <span class="mi" aria-hidden="true">🤖</span>
+          <span class="mt">人机对战</span>
+          <span class="ms">一个人也能玩</span>
+        </button>
+        <button class="mode-btn" data-mode="pvp" type="button">
+          <span class="mi" aria-hidden="true">👥</span>
+          <span class="mt">双人对战</span>
+          <span class="ms">同屏轮流选人</span>
+        </button>
+      </div>
+
+      <div class="field" id="fieldA">
+        <label for="nameA"><i class="dot dotA"></i><span id="labelA">你的名字</span></label>
+        <input id="nameA" maxlength="8" value="红方" placeholder="玩家一">
+      </div>
+
+      <div class="field hidden" id="fieldB">
+        <label for="nameB"><i class="dot dotB"></i>玩家二</label>
+        <input id="nameB" maxlength="8" value="蓝方" placeholder="玩家二">
+      </div>
+
+      <div class="field" id="fieldLevel">
+        <label><i class="dot dotB"></i>电脑难度</label>
+        <div class="level-pick" id="levelPick">
+          <button class="level-btn" data-level="easy" type="button">简单</button>
+          <button class="level-btn active" data-level="normal" type="button">普通</button>
+          <button class="level-btn" data-level="hard" type="button">困难</button>
+        </div>
+      </div>
+
+      <p class="level-tip" id="levelTip">普通：电脑会综合评估战力与阵容契合度。</p>
+      <button id="btnStart" class="btn primary big" type="button">开始选秀</button>
+    </section>
+  </section>
+
+  <!-- ================= 选秀阶段 ================= -->
+  <section id="draftScreen" class="screen">
+    <header class="draft-head">
+      <div class="top-row">
+        <div class="head-chips">
+          <span id="phaseChip" class="chip">第 1 轮 · 选秀阶段</span>
+          <span id="modeChip" class="chip chip-mode">人机</span>
+        </div>
+        <button id="btnQuit" class="btn ghost small" type="button">退出</button>
+      </div>
+      <div id="turnBanner" class="turn-banner"></div>
+    </header>
+
+    <div id="rostersWrap" class="rosters-wrap"></div>
+
+    <div class="cand-wrap">
+      <div class="cand-title">
+        <h3>本轮候选球员</h3>
+        <span id="candHint" class="muted"></span>
+      </div>
+      <div id="candGrid" class="cand-grid"></div>
+    </div>
+
+    <div class="spacer"></div>
+  </section>
+
+  <!-- ================= 结算阶段 ================= -->
+  <section id="resultScreen" class="screen">
+    <div id="resTop"></div>
+    <div id="resTeams" class="res-teams"></div>
+    <div class="res-nav">
+      <button id="btnAgain" class="btn primary" type="button">再来一局</button>
+      <button id="btnHome" class="btn ghost" type="button">更换玩家</button>
+    </div>
+    <p class="foot-note">数据全部离线内置 · 选人策略决定冠军</p>
+  </section>
+</div>
+
+<!-- 底部操作台（选秀阶段） -->
+<div id="dock" class="dock hidden">
+  <div class="dock-inner">
+    <div id="dockMsg" class="dock-msg"></div>
+    <div id="dockBtns" class="dock-btns"></div>
+  </div>
+</div>
+
+<!-- 轻提示 -->
+<div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+<noscript><p style="padding:20px;color:#fff">本游戏需要启用 JavaScript。</p></noscript>
+
+<script src="./players.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
